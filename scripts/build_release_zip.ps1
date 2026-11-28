@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $Root
 
-$stage = Join-Path $Root $OutDir $Name
+$stage = Join-Path (Join-Path $Root $OutDir) $Name
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
@@ -65,7 +65,7 @@ Get-ChildItem $stage -Recurse -Directory -Filter "__pycache__" -ErrorAction Sile
 Get-ChildItem $stage -Recurse -File -Filter "*.pyc" -ErrorAction SilentlyContinue |
     Remove-Item -Force -ErrorAction SilentlyContinue
 
-$zip = Join-Path $Root $OutDir "$Name.zip"
+$zip = Join-Path (Join-Path $Root $OutDir) ($Name + ".zip")
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path $stage -DestinationPath $zip -Force
 
