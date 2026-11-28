@@ -275,3 +275,21 @@ def test_register_and_subject_share_recipients(tmp_path):
     assert "www.w3.org" not in register.recipients
     assert package.recipients == register.recipients
     assert "crm.example-store.com" in render_register(register)
+
+
+def test_map_tolerates_utf8_bom_and_syntax_errors(tmp_path):
+    """Editors often write UTF-8 BOM; broken files must not abort the scan."""
+    from src.harness.antecedentes import scan_map
+
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "ok.py").write_text(CUSTOMER_MODEL, encoding="utf-8")
+    (app / "bom.py").write_bytes(b"\xef\xbb\xbf" + CUSTOMER_MODEL.encode("utf-8"))
+    (app / "broken.py").write_text("def broken(\n", encoding="utf-8")
+
+    data_map = scan_map(tmp_path, ["app"])
+    names = {f.field_name for f in data_map.fields}
+    assert "rut" in names
+    assert "email" in names
+    register = scan_register(tmp_path, ["app"])
+    assert register.activities  # scan completed despite broken.py

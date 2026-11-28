@@ -111,10 +111,20 @@ def _sql_evidence(rel: str, content: str, categories: dict) -> list[EvidenceFiel
     return fields
 
 
+def _read_text(path: Path) -> str:
+    """Read source text, stripping a UTF-8 BOM when editors add one."""
+    return path.read_text(encoding="utf-8-sig", errors="replace")
+
+
 def _scan_python_file(path: Path, rel: str, categories: dict) -> tuple[list, list]:
-    content = path.read_text(encoding="utf-8", errors="replace")
+    content = _read_text(path)
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        # Unparseable files must not abort the whole register/map scan.
+        return [], []
     scanner = ASTLineageScanner(path, rel, categories)
-    scanner.visit(ast.parse(content))
+    scanner.visit(tree)
     return scanner.sources, scanner.sinks
 
 
@@ -207,7 +217,7 @@ def scan_map(root: Path, scan_dirs: list[str]) -> DataMap:
     persisted_by_file: dict[str, set[str]] = {}
     root_schema = root / "schema.sql"
     if root_schema.is_file():
-        content = root_schema.read_text(encoding="utf-8", errors="replace")
+        content = _read_text(root_schema)
         for field in _sql_evidence("schema.sql", content, categories):
             applicable = control_map.get(field.category, set()) | control_map.get("PERSONAL_DATA", set())
             field.controls = sorted(applicable)
@@ -222,7 +232,7 @@ def scan_map(root: Path, scan_dirs: list[str]) -> DataMap:
             if path.suffix not in PY_EXTENSIONS and path.suffix != ".sql":
                 continue
             rel = path.relative_to(root).as_posix()
-            content = path.read_text(encoding="utf-8", errors="replace")
+            content = _read_text(path)
             if path.suffix == ".sql":
                 for field in _sql_evidence(rel, content, categories):
                     applicable = control_map.get(field.category, set()) | control_map.get("PERSONAL_DATA", set())
@@ -230,6 +240,10 @@ def scan_map(root: Path, scan_dirs: list[str]) -> DataMap:
                     field.articles = sorted({cite for cid in applicable
                                              for cite in label_map[cid].framework_labels()})
                     result.fields.append(field)
+                continue
+            try:
+                ast.parse(content)
+            except SyntaxError:
                 continue
             persisted_by_file[rel] = {
                 name for name, _, persisted in extract_fields(rel, content)
@@ -346,10 +360,16 @@ def scan_register(root: Path, scan_dirs: list[str]) -> Register:
             continue
         for path in sorted(base.rglob("*")):
             if path.suffix in PY_EXTENSIONS or path.suffix in TEMPLATE_EXTENSIONS or path.suffix == ".sql":
-                files[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8", errors="replace")
+                text = _read_text(path)
+                if path.suffix in PY_EXTENSIONS:
+                    try:
+                        ast.parse(text)
+                    except SyntaxError:
+                        continue
+                files[path.relative_to(root).as_posix()] = text
     root_schema = Path(root) / "schema.sql"
     if root_schema.is_file():
-        files["schema.sql"] = root_schema.read_text(encoding="utf-8", errors="replace")
+        files["schema.sql"] = _read_text(root_schema)
     findings = PersonalDataDimensionsPolicy(complete=True).evaluate(_REGISTER_SPEC, files)
 
     by_entity: dict[tuple[str, str], ProcessingActivity] = {}
@@ -469,7 +489,7 @@ def _audit_tables(root: Path, scan_dirs: list[str]) -> list[dict]:
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*.sql")):
-            for idx, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            for idx, line in enumerate(_read_text(path).splitlines(), 1):
                 if "audit" in line.lower():
                     out.append({"file": path.relative_to(root).as_posix(), "line": idx, "text": line.strip()})
     return out
@@ -486,10 +506,16 @@ def build_subject(root: Path, scan_dirs: list[str], category: str | None = None,
             continue
         for path in sorted(base.rglob("*")):
             if path.suffix in PY_EXTENSIONS or path.suffix == ".sql":
-                files[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8", errors="replace")
+                text = _read_text(path)
+                if path.suffix in PY_EXTENSIONS:
+                    try:
+                        ast.parse(text)
+                    except SyntaxError:
+                        continue
+                files[path.relative_to(root).as_posix()] = text
     root_schema = Path(root) / "schema.sql"
     if root_schema.is_file():
-        files["schema.sql"] = root_schema.read_text(encoding="utf-8", errors="replace")
+        files["schema.sql"] = _read_text(root_schema)
 
     locations = [
         f for f in data_map.fields

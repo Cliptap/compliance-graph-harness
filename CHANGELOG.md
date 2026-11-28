@@ -12,6 +12,13 @@ semántico.
 - Product slice branch `release/exposium-minimal` for ExpoSmart: gate + multi-IDE installer only.
 - Non-interactive Unix IDE install via `HARNESS_IDE`, `PROJECT_TYPE`, `GOVERNANCE`.
 - CI smoke for Cursor IDE install on Linux and Windows.
+- `scripts/e2e_product_smoke.ps1` end-to-end product verification (fresh tree, 4 IDEs, gate, antecedentes).
+
+### Corregido
+
+- `harness-antecedentes` no longer aborts the whole scan on UTF-8 BOM or SyntaxError in one file.
+- Pre-commit hook quotes `HARNESS_PYTHON` so Windows paths with spaces work.
+- Multi-IDE `install.ps1` ends with `exit 0` and loads always-on rules from a template file.
 
 ### Removido (product slice)
 

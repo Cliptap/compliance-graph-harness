@@ -264,3 +264,4 @@ Write-Host "  .\harness\uninstall.ps1" -ForegroundColor Gray
 Write-Host ""
 Write-Host ("  Open " + $IdeName + ". Rules load automatically.") -ForegroundColor Cyan
 Write-Host ""
+exit 0

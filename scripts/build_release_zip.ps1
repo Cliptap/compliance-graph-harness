@@ -23,6 +23,7 @@ $include = @(
     ".agents",
     "tests/harness",
     "scripts/build_release_zip.ps1",
+    "scripts/e2e_product_smoke.ps1",
     ".github",
     "AGENTS.md",
     "CHANGELOG.md",

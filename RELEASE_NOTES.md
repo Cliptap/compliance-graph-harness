@@ -37,7 +37,12 @@ IDEs: `1` OpenCode · `2` Claude Code · `3` Cursor · `4` Antigravity
 harness-doctor
 compliance-check --files src/harness/doctor.py
 python -m pytest tests/harness -q
+.\scripts\e2e_product_smoke.ps1   # full product E2E (fresh copy, 4 IDEs, gate, antecedentes)
 ```
+
+E2E observed on the release branch (Windows): **45/45 PASS**, including install,
+doctor, console scripts, gate block, pre-commit hook, antecedentes register/subject/incident,
+evidence gate, OpenCode/Cursor/Antigravity/Claude installs, and 417 pytest cases.
 
 ## What changed vs main
 
