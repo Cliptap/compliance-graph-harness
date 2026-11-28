@@ -17,7 +17,11 @@ PY=".venv/bin/python"
 
 if [ ! -f .env ] && [ -f .env.example ]; then
     cp .env.example .env
-    echo "Creado .env desde .env.example (completa las claves)."
+    echo "Creado .env desde .env.example."
+fi
+
+if [ "${INSTALL_HOOK:-}" = "1" ]; then
+    "$PY" -m src.harness.precommit --install --root "$ROOT"
 fi
 
 "$PY" -m src.harness.doctor
@@ -26,9 +30,8 @@ cat <<'EOF'
 
 Listo. Proximos pasos:
   source .venv/bin/activate
-  python -m pytest tests/harness -q
-  # suite completa: pip install -r requirements.txt -r requirements-dev.txt; luego pytest tests -q
   compliance-check --files src/harness/doctor.py
   harness-antecedentes register --root . --scan src
-  ./harness/install.sh   # opcional: instalar reglas y skills en el IDE
+  HARNESS_IDE=cursor PROJECT_TYPE=web_app GOVERNANCE=alto ./harness/install.sh
+  python -m pytest tests/harness -q
 EOF

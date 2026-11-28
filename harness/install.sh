@@ -26,8 +26,18 @@ echo -e "${GRAY}  Un harness para que la IA pregunte en vez de asumir.${NC}"
 echo ""
 
 # --- Directorio del script -----------------------------------
+# When this file lives in <repo>/harness/, the project root is the parent.
+# Override with PROJECT_DIR=/path if you copied the harness folder elsewhere.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(pwd)"
+PROJECT_DIR="${PROJECT_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+
+# Non-interactive overrides (Expo / CI):
+#   HARNESS_IDE=cursor|opencode|claude|antigravity
+#   PROJECT_TYPE=web_app|api|data_pipeline|cli_tool|mobile
+#   GOVERNANCE=bajo|medio|alto
+HARNESS_IDE="${HARNESS_IDE:-}"
+PROJECT_TYPE="${PROJECT_TYPE:-}"
+GOVERNANCE="${GOVERNANCE:-}"
 
 # --- Helper: copiar directorios ------------------------------
 copy_dir() {
@@ -45,7 +55,7 @@ copy_dir() {
     done
 }
 
-# --- Paso 1: Detectar harness --------------------------------
+# --- Paso 1: Detectar / elegir harness -----------------------
 echo -e "${YELLOW}[1/5] Detectando harness de IA...${NC}"
 
 HARNESS=""
@@ -53,82 +63,75 @@ HARNESS_BASE=""
 TARGET_RULES_DIR=""
 TARGET_SKILLS_DIR=""
 
-# Claude Code
-if [ -d "$HOME/.claude" ]; then
-    HARNESS="claude_code"
-    HARNESS_BASE="$HOME/.claude"
-    TARGET_RULES_DIR="$HOME/.claude/rules/vibecoding"
-    TARGET_SKILLS_DIR="$HOME/.claude/skills/vibecoding"
-    echo -e "  Detectado: ${GREEN}Claude Code${NC} ($HARNESS_BASE)"
-fi
-
-# OpenCode
-if [ -z "$HARNESS" ]; then
-    if [ -d "$PROJECT_DIR/.opencode" ]; then
-        HARNESS="opencode"
-        HARNESS_BASE="$PROJECT_DIR/.opencode"
-        TARGET_RULES_DIR="$PROJECT_DIR/.opencode/rules/vibecoding"
-        TARGET_SKILLS_DIR="$PROJECT_DIR/.opencode/skills/vibecoding"
-        echo -e "  Detectado: ${GREEN}OpenCode${NC} ($HARNESS_BASE)"
-    elif [ -d "$HOME/.opencode" ]; then
-        HARNESS="opencode"
-        HARNESS_BASE="$HOME/.opencode"
-        TARGET_RULES_DIR="$HOME/.opencode/rules/vibecoding"
-        TARGET_SKILLS_DIR="$HOME/.opencode/skills/vibecoding"
-        echo -e "  Detectado: ${GREEN}OpenCode${NC} ($HARNESS_BASE)"
-    fi
-fi
-
-# Cursor
-if [ -z "$HARNESS" ]; then
-    if [ -d "$PROJECT_DIR/.cursor" ]; then
-        HARNESS="cursor"
-        HARNESS_BASE="$PROJECT_DIR/.cursor"
-        TARGET_RULES_DIR="$PROJECT_DIR/.cursor/rules/vibecoding"
-        TARGET_SKILLS_DIR="$PROJECT_DIR/.cursor/skills/vibecoding"
-        echo -e "  Detectado: ${GREEN}Cursor${NC} ($HARNESS_BASE)"
-    fi
-fi
-
-# Si no se detecto ninguno
-if [ -z "$HARNESS" ]; then
-    echo -e "  ${YELLOW}No se detecto ningun harness automaticamente.${NC}"
-    echo ""
-    echo "  Harnesses soportados:"
-    echo "  1. Claude Code  (~/.claude)"
-    echo "  2. OpenCode      (.opencode/)"
-    echo "  3. Cursor        (.cursor/)"
-    echo ""
-    read -p "  ? Cual usas? (1/2/3): " choice
-    choice="${choice:-1}"
-
-    case "$choice" in
-        1)
+_set_ide() {
+    case "$1" in
+        claude|claude_code|2)
             HARNESS="claude_code"
             HARNESS_BASE="$HOME/.claude"
             TARGET_RULES_DIR="$HOME/.claude/rules/vibecoding"
             TARGET_SKILLS_DIR="$HOME/.claude/skills/vibecoding"
             ;;
-        2)
+        opencode|1)
             HARNESS="opencode"
             HARNESS_BASE="$PROJECT_DIR/.opencode"
             TARGET_RULES_DIR="$PROJECT_DIR/.opencode/rules/vibecoding"
             TARGET_SKILLS_DIR="$PROJECT_DIR/.opencode/skills/vibecoding"
             ;;
-        3)
+        cursor|3)
             HARNESS="cursor"
             HARNESS_BASE="$PROJECT_DIR/.cursor"
             TARGET_RULES_DIR="$PROJECT_DIR/.cursor/rules/vibecoding"
             TARGET_SKILLS_DIR="$PROJECT_DIR/.cursor/skills/vibecoding"
             ;;
+        antigravity|4)
+            HARNESS="antigravity"
+            HARNESS_BASE="$PROJECT_DIR/.agents"
+            TARGET_RULES_DIR="$PROJECT_DIR/.agents/rules"
+            TARGET_SKILLS_DIR="$PROJECT_DIR/.agents/skills"
+            ;;
         *)
-            HARNESS="custom"
-            read -p "  ? Ruta de configuracion del harness: " custom_path
-            HARNESS_BASE="$custom_path"
-            TARGET_RULES_DIR="$custom_path/rules/vibecoding"
-            TARGET_SKILLS_DIR="$custom_path/skills/vibecoding"
+            return 1
             ;;
     esac
+}
+
+if [ -n "$HARNESS_IDE" ]; then
+    if ! _set_ide "$HARNESS_IDE"; then
+        echo -e "${RED}HARNESS_IDE invalido: $HARNESS_IDE${NC}" >&2
+        echo "Usá: cursor | opencode | claude | antigravity" >&2
+        exit 1
+    fi
+    echo -e "  Seleccionado (env): ${GREEN}$HARNESS${NC}"
+else
+    # Auto-detect installed IDEs (first match wins).
+    if [ -d "$HOME/.claude" ]; then
+        _set_ide claude
+        echo -e "  Detectado: ${GREEN}Claude Code${NC} ($HARNESS_BASE)"
+    elif [ -d "$PROJECT_DIR/.opencode" ] || [ -d "$HOME/.opencode" ]; then
+        _set_ide opencode
+        echo -e "  Detectado: ${GREEN}OpenCode${NC} ($HARNESS_BASE)"
+    elif [ -d "$PROJECT_DIR/.cursor" ]; then
+        _set_ide cursor
+        echo -e "  Detectado: ${GREEN}Cursor${NC} ($HARNESS_BASE)"
+    elif [ -d "$PROJECT_DIR/.agents" ]; then
+        _set_ide antigravity
+        echo -e "  Detectado: ${GREEN}Antigravity${NC} ($HARNESS_BASE)"
+    else
+        echo -e "  ${YELLOW}No se detecto ningun harness automaticamente.${NC}"
+        echo ""
+        echo "  Harnesses soportados:"
+        echo "  1. OpenCode      (.opencode/)"
+        echo "  2. Claude Code  (~/.claude)"
+        echo "  3. Cursor        (.cursor/)"
+        echo "  4. Antigravity   (.agents/)"
+        echo ""
+        read -p "  ? Cual usas? (1/2/3/4): " choice
+        choice="${choice:-1}"
+        if ! _set_ide "$choice"; then
+            echo -e "${RED}Opcion invalida${NC}" >&2
+            exit 1
+        fi
+    fi
 fi
 
 echo ""
@@ -136,25 +139,26 @@ echo ""
 # --- Paso 2: Tipo de proyecto --------------------------------
 echo -e "${YELLOW}[2/5] Tipo de proyecto...${NC}"
 
-echo ""
-echo "  Que tipo de proyecto vas a construir?"
-echo "  1. web-app       - Full-stack con frontend y backend"
-echo "  2. api           - Backend puro, sin interfaz grafica"
-echo "  3. data-pipeline - Procesamiento de datos, ETL, reporteria"
-echo "  4. cli-tool      - Herramienta de linea de comandos"
-echo "  5. mobile        - App movil (React Native / Flutter)"
-echo ""
-read -p "  ? Opcion (1-5): " pt_choice
-pt_choice="${pt_choice:-1}"
-
-case "$pt_choice" in
-    1) PROJECT_TYPE="web_app" ;;
-    2) PROJECT_TYPE="api" ;;
-    3) PROJECT_TYPE="data_pipeline" ;;
-    4) PROJECT_TYPE="cli_tool" ;;
-    5) PROJECT_TYPE="mobile" ;;
-    *) PROJECT_TYPE="web_app" ;;
-esac
+if [ -z "$PROJECT_TYPE" ]; then
+    echo ""
+    echo "  Que tipo de proyecto vas a construir?"
+    echo "  1. web-app       - Full-stack con frontend y backend"
+    echo "  2. api           - Backend puro, sin interfaz grafica"
+    echo "  3. data-pipeline - Procesamiento de datos, ETL, reporteria"
+    echo "  4. cli-tool      - Herramienta de linea de comandos"
+    echo "  5. mobile        - App movil (React Native / Flutter)"
+    echo ""
+    read -p "  ? Opcion (1-5): " pt_choice
+    pt_choice="${pt_choice:-1}"
+    case "$pt_choice" in
+        1) PROJECT_TYPE="web_app" ;;
+        2) PROJECT_TYPE="api" ;;
+        3) PROJECT_TYPE="data_pipeline" ;;
+        4) PROJECT_TYPE="cli_tool" ;;
+        5) PROJECT_TYPE="mobile" ;;
+        *) PROJECT_TYPE="web_app" ;;
+    esac
+fi
 
 echo -e "  Seleccionado: ${GREEN}${PROJECT_TYPE}${NC}"
 echo ""
@@ -162,21 +166,22 @@ echo ""
 # --- Paso 3: Nivel de gobernanza -----------------------------
 echo -e "${YELLOW}[3/5] Nivel de gobernanza...${NC}"
 
-echo ""
-echo "  Que nivel de gobernanza necesita el proyecto?"
-echo "  1. bajo  - sin auth, sin auditoria, validaciones minimas"
-echo "  2. medio - auth basica, logs, validaciones"
-echo "  3. alto  - RBAC, auditoria completa, trazabilidad, compliance"
-echo ""
-read -p "  ? Opcion (1-3): " gov_choice
-gov_choice="${gov_choice:-1}"
-
-case "$gov_choice" in
-    1) GOVERNANCE="bajo" ;;
-    2) GOVERNANCE="medio" ;;
-    3) GOVERNANCE="alto" ;;
-    *) GOVERNANCE="bajo" ;;
-esac
+if [ -z "$GOVERNANCE" ]; then
+    echo ""
+    echo "  Que nivel de gobernanza necesita el proyecto?"
+    echo "  1. bajo  - sin auth, sin auditoria, validaciones minimas"
+    echo "  2. medio - auth basica, logs, validaciones"
+    echo "  3. alto  - RBAC, auditoria completa, trazabilidad, compliance"
+    echo ""
+    read -p "  ? Opcion (1-3): " gov_choice
+    gov_choice="${gov_choice:-1}"
+    case "$gov_choice" in
+        1) GOVERNANCE="bajo" ;;
+        2) GOVERNANCE="medio" ;;
+        3) GOVERNANCE="alto" ;;
+        *) GOVERNANCE="bajo" ;;
+    esac
+fi
 
 echo -e "  Seleccionado: ${GREEN}${GOVERNANCE}${NC}"
 echo ""
@@ -196,7 +201,35 @@ PROJECT_TYPE_SKILLS["web_app"]="project_types/web_app.md"
 PROJECT_TYPE_SKILLS["api"]="project_types/api.md"
 PROJECT_TYPE_SKILLS["data_pipeline"]="project_types/data_pipeline.md"
 
-# -- Rules (always-on) --
+# -- Always-on rule entrypoint (IDE-native) --
+ALWAYS_ON_TEMPLATE="$SCRIPT_DIR/templates/always_on_rules.md"
+if [ ! -f "$ALWAYS_ON_TEMPLATE" ]; then
+    echo -e "${RED}Missing always-on template: $ALWAYS_ON_TEMPLATE${NC}" >&2
+    exit 1
+fi
+case "$HARNESS" in
+    opencode)
+        cp "$ALWAYS_ON_TEMPLATE" "$PROJECT_DIR/AGENTS.md"
+        echo -e "    + ${GRAY}AGENTS.md${NC}"
+        ;;
+    claude_code)
+        cp "$ALWAYS_ON_TEMPLATE" "$PROJECT_DIR/CLAUDE.md"
+        mkdir -p "$HOME/.claude"
+        cp "$PROJECT_DIR/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+        echo -e "    + ${GRAY}CLAUDE.md${NC}"
+        ;;
+    cursor)
+        mkdir -p "$PROJECT_DIR/.cursor/rules"
+        cp "$ALWAYS_ON_TEMPLATE" "$PROJECT_DIR/.cursor/rules/vibecoding.md"
+        echo -e "    + ${GRAY}.cursor/rules/vibecoding.md${NC}"
+        ;;
+    antigravity)
+        cp "$ALWAYS_ON_TEMPLATE" "$PROJECT_DIR/AGENTS.md"
+        echo -e "    + ${GRAY}AGENTS.md${NC}"
+        ;;
+esac
+
+# -- Rules (detailed) --
 if [ -n "$TARGET_RULES_DIR" ]; then
     copy_dir "$SCRIPT_DIR/rules/common" "$TARGET_RULES_DIR"
     if [ -d "$SCRIPT_DIR/rules/stacks" ]; then

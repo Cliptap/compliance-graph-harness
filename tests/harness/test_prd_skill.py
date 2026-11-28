@@ -8,7 +8,7 @@ pytestmark = [pytest.mark.harness, pytest.mark.governance, pytest.mark.fast]
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent.parent
 SKILL_PATH = ROOT_DIR / ".agents" / "skills" / "01-prd" / "SKILL.md"
 PORTABLE_SKILL_PATH = ROOT_DIR / "harness" / "skills" / "01_prd.md"
-INTEGRATION_TEST_PATH = ROOT_DIR / "docs" / "prd_skill_integration_test.md"
+INTEGRATION_TEST_PATH = ROOT_DIR / "tests" / "harness" / "fixtures" / "prd_skill_integration_test.md"
 
 
 def _extract_frontmatter_and_body(text: str) -> tuple[dict, str]:

@@ -5,7 +5,20 @@ semántico.
 
 ## [Unreleased]
 
+## [0.2.0-exposium] - 2026-11-28
+
 ### Agregado
+
+- Product slice branch `release/exposium-minimal` for ExpoSmart: gate + multi-IDE installer only.
+- Non-interactive Unix IDE install via `HARNESS_IDE`, `PROJECT_TYPE`, `GOVERNANCE`.
+- CI smoke for Cursor IDE install on Linux and Windows.
+
+### Removido (product slice)
+
+- Clinical demo app, Docker/alembic, research experiments, QA corpora, eval benches, course docs.
+- Non-product skill library under `.agents/skills` (kept the 12 pipeline + 3 compliance skills).
+
+### Agregado (histórico)
 
 - `harness-doctor` para verificar Python, dependencias, packs, gate y entorno.
 - `pyproject.toml` con instalación editable y console scripts (`compliance-check`,

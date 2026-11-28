@@ -1,70 +1,45 @@
-# Contribuir
+# Contributing
 
-Gracias por querer mejorar el Compliance Graph Harness. Este documento describe el entorno, las
-pruebas y el flujo de cambios.
+Thanks for improving the Compliance Graph Harness.
 
-## Entorno
+## Environment
 
 ```powershell
-.\install.ps1          # crea .venv e instala el paquete en modo editable
+.\install.ps1
 ```
 
 ```bash
 ./install.sh
 ```
 
-Para correr la suite completa, que incluye la aplicación de demostración:
-
-```powershell
-python -m pip install -r requirements.txt -r requirements-dev.txt
-```
-
-Verificá el entorno con:
+Then verify:
 
 ```powershell
 harness-doctor
+python -m pytest tests/harness -q
 ```
 
-## Pruebas
+## Tests
 
-- Antes de abrir un PR: `python -m pytest tests -q`.
-- Para un cambio puntual: `python -m pytest tests/harness/test_<area>.py -q`.
-- Todo cambio de comportamiento lleva un test que falla antes y pasa después (AAA).
-- Todo cambio de cumplimiento normativo lleva un test, además de la evidencia en el informe.
+- Before a PR: `python -m pytest tests/harness -q`.
+- For a focused change: `python -m pytest tests/harness/test_<area>.py -q`.
+- Behavior changes need a failing test first, then a green fix.
+- Normative detector changes need a test tied to the control id.
 
-## Estilo
+## Style
 
-- Python 3.12+, type hints en APIs públicas.
-- Funciones cortas y nombres descriptivos; sin números mágicos.
-- Sin secretos ni datos personales en código, tests, issues o commits.
-- Los detectores y las reglas deben ser deterministas y explicables por control.
+- Python 3.12+, type hints on public APIs.
+- Short functions, descriptive names, no magic numbers.
+- No secrets or personal data in code, tests, issues, or commits.
+- Detectors must be deterministic and explainable per control.
 
-## Commits y pull requests
+## Commits and pull requests
 
-- Commits convencionales (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
-- Sin atribución de IA ni `Co-Authored-By`.
-- Un PR por unidad revisable: código y tests juntos; la documentación puede ir en el mismo PR si
-  explica el cambio.
-- Describí el problema, la solución, las pruebas ejecutadas y las limitaciones.
+- Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- No AI attribution / `Co-Authored-By`.
+- One reviewable unit per PR: code and tests together.
 
-## Artefactos y datos
+## Branches
 
-No se commitean:
-
-- `.env`, credenciales, claves de API ni bases de datos (`*.db`).
-- Workspaces generados (`experiments/tasks/workspaces/`, `qa_reports/_workspace/`).
-- Grafos o reportes generados que no sean evidencia deliberada.
-
-Si un reporte experimental es evidencia del informe, va en `qa_reports/` con nombre y fecha, y se
-referencia desde `docs/`.
-
-## Experimentos
-
-- Fijá el modelo y la configuración; registrá fecha, arm y tarea.
-- No agrupes bloques con instrumentos distintos sin declararlo.
-- Los fallos de test o de evidencia se reportan como tales; no se reintentan hasta que "pasen" sin
-  documentar la corrección.
-
-## Seguridad
-
-Para vulnerabilidades, seguí `SECURITY.md`; no abras un issue público con datos sensibles.
+- `main` — research track (experiments, corpora, reports).
+- `release/exposium-minimal` — product slice for ExpoSmart / new users.

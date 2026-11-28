@@ -39,7 +39,7 @@ if ($LASTEXITCODE -ne 0) { Fail "pip install fallo" }
 
 if (-not (Test-Path ".env") -and (Test-Path ".env.example")) {
     Copy-Item ".env.example" ".env"
-    Write-Host "Creado .env desde .env.example (completa las claves)." -ForegroundColor Yellow
+    Write-Host "Creado .env desde .env.example." -ForegroundColor Yellow
 }
 
 if ($InstallHook) {
@@ -52,8 +52,7 @@ if ($LASTEXITCODE -ne 0) { Fail "El doctor reporto fallos" }
 
 Write-Host "`nListo. Proximos pasos:" -ForegroundColor Green
 if (-not $NoVenv) { Write-Host "  .\.venv\Scripts\Activate.ps1" }
-Write-Host "  python -m pytest tests/harness -q"
-Write-Host "  (suite completa: pip install -r requirements.txt -r requirements-dev.txt; luego pytest tests -q)"
-Write-Host "  compliance-check --files src/harness/doctor.py"
+Write-Host "  compliance-check --files src\harness\doctor.py"
 Write-Host "  harness-antecedentes register --root . --scan src"
-Write-Host "  .\harness\install.ps1   # opcional: instalar reglas y skills en el IDE"
+Write-Host "  .\harness\install.ps1 -Ide 3 -ProjectType web_app -Governance alto"
+Write-Host "  python -m pytest tests\harness -q"

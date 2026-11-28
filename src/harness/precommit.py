@@ -42,7 +42,8 @@ HOOK_BODY = (
     "if [ -n \"$VIBECODING_HARNESS_ROOT\" ]; then\n"
     "  export PYTHONPATH=\"$VIBECODING_HARNESS_ROOT${PYTHONPATH:+:$PYTHONPATH}\"\n"
     "fi\n"
-    "exec ${HARNESS_PYTHON:-python} -m src.harness.precommit --root .\n"
+    "PY=\"${HARNESS_PYTHON:-python}\"\n"
+    "exec \"$PY\" -m src.harness.precommit --root .\n"
 )
 
 LEGACY_CONTROLS = {

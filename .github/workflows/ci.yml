@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "release/**"]
   pull_request:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -26,31 +26,56 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install dependencies
+      - name: Install package
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-dev.txt -e .
+          python -m pip install -e ".[dev]"
 
       - name: Shell syntax
         shell: bash
-        run: bash -n install.sh
+        run: bash -n install.sh && bash -n harness/install.sh
 
       - name: PowerShell syntax
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $errors = $null
-          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$null, [ref]$errors)
-          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+          foreach ($f in @("$PWD/install.ps1", "$PWD/harness/install.ps1")) {
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f, [ref]$null, [ref]$errors)
+            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+          }
 
       - name: Doctor
         run: python -m src.harness.doctor
 
-      - name: Test suite
-        run: python -m pytest tests -q
+      - name: Gate smoke
+        run: python -m src.harness.precommit --files src/harness/doctor.py
 
-      - name: Curated gate corpus
-        run: python harness/eval/catalog_corpus.py
+      - name: Product test suite
+        run: python -m pytest tests/harness -q
 
-      - name: Held-out regression corpus
-        run: python harness/eval/catalog_corpus.py --corpus harness/eval/catalog_corpus_heldout.json --out qa_reports/catalog-corpus/heldout_metrics.json
+      - name: Multi-IDE install (Cursor, non-interactive)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:TEMP "harness-ide-smoke"
+          if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+          New-Item -ItemType Directory -Path $tmp | Out-Null
+          Copy-Item -Recurse harness "$tmp/harness"
+          Push-Location $tmp
+          & "$tmp/harness/install.ps1" -Ide 3 -ProjectType web_app -Governance alto
+          if (-not (Test-Path "$tmp/.cursor/rules/vibecoding.md")) { throw "Cursor rules missing" }
+          if (-not (Test-Path "$tmp/.cursor/skills/vibecoding")) { throw "Cursor skills missing" }
+          Pop-Location
+
+      - name: Multi-IDE install (Cursor, non-interactive)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          tmp="$(mktemp -d)"
+          cp -R harness "$tmp/harness"
+          cd "$tmp"
+          HARNESS_IDE=cursor PROJECT_TYPE=web_app GOVERNANCE=alto ./harness/install.sh
+          test -f "$tmp/.cursor/rules/vibecoding.md"
+          test -d "$tmp/.cursor/skills/vibecoding"
+          test -f "$tmp/vibecoding.json"

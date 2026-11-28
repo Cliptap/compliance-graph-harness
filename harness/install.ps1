@@ -1,7 +1,7 @@
-# VibeCoding Harness Installer — Multi-IDE Native
-# Version: 2.1.0
-# Soporta: OpenCode, Claude Code, Cursor
-# Uso: .\install.ps1
+# Compliance Graph Harness Installer - Multi-IDE
+# Version: 2.2.0
+# Supports: OpenCode, Claude Code, Cursor, Antigravity
+# Usage: .\install.ps1 [-Ide 3] [-ProjectType web_app] [-Governance alto]
 
 param(
     [string]$Ide = "",
@@ -11,19 +11,16 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# --- Banner --------------------------------------------------
 Write-Host ""
 Write-Host "  ==================================================" -ForegroundColor Cyan
-Write-Host "       VibeCoding Harness v2.1 — Multi-IDE" -ForegroundColor Cyan
+Write-Host "       Compliance Graph Harness - Multi-IDE" -ForegroundColor Cyan
 Write-Host "  ==================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# --- Directorios --------------------------------------------
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-if (-not $ScriptDir) { $ScriptDir = Get-Location }
+if (-not $ScriptDir) { $ScriptDir = (Get-Location).Path }
 $ProjectDir = Split-Path -Parent $ScriptDir
 
-# --- Helper: copiar directorios ------------------------------
 function Copy-DirContents {
     param($Source, $Dest)
     if (-not (Test-Path $Source)) { return }
@@ -32,27 +29,25 @@ function Copy-DirContents {
     }
     Get-ChildItem -Path $Source -File | ForEach-Object {
         Copy-Item $_.FullName -Destination $Dest -Force
-        Write-Host "    + $($_.Name)" -ForegroundColor Gray
+        Write-Host ("    + " + $_.Name) -ForegroundColor Gray
     }
 }
 
-# --- Paso 1: Elegir IDE -------------------------------------
-Write-Host "[1/5] Seleccionando IDE..." -ForegroundColor Yellow
+Write-Host "[1/5] Selecting IDE..." -ForegroundColor Yellow
 
 if ($Ide -eq "") {
     Write-Host ""
-    Write-Host "  Que IDE / harness de IA usas?" -ForegroundColor White
-    Write-Host "  1. OpenCode      — reglas via AGENTS.md + opencode.json" -ForegroundColor Gray
-    Write-Host "  2. Claude Code   — reglas via CLAUDE.md + ~/.claude/" -ForegroundColor Gray
-    Write-Host "  3. Cursor        — reglas via .cursor/rules/" -ForegroundColor Gray
-    Write-Host "  4. Antigravity   — reglas via AGENTS.md + .agents/skills/" -ForegroundColor Gray
+    Write-Host "  Which IDE / AI harness do you use?" -ForegroundColor White
+    Write-Host "  1. OpenCode      - AGENTS.md + opencode.json" -ForegroundColor Gray
+    Write-Host "  2. Claude Code   - CLAUDE.md + ~/.claude/" -ForegroundColor Gray
+    Write-Host "  3. Cursor        - .cursor/rules/" -ForegroundColor Gray
+    Write-Host "  4. Antigravity   - AGENTS.md + .agents/skills/" -ForegroundColor Gray
     Write-Host ""
-    $choice = (Read-Host "  ? Opcion (1-4)").Trim()
+    $choice = (Read-Host "  Option (1-4)").Trim()
 } else {
-    $choice = $Ide
+    $choice = $Ide.Trim()
 }
 
-# Configuracion nativa por IDE
 $skillMap = @{
     "prd-generation" = "01_prd.md"
     "architecture-design" = "02_architecture.md"
@@ -68,208 +63,160 @@ $skillMap = @{
     "documentation" = "12_documentation.md"
 }
 
-$ptSkills = @{ web_app = "web_app.md"; api = "api.md"; data_pipeline = "data_pipeline.md" }
-
-switch ($choice.Trim()) {
-    "1" {
-        $IdeName = "OpenCode"
-        $IdeId = "opencode"
-        # OpenCode: skills en .opencode/skills/<nombre>/SKILL.md, agents en .opencode/agents/, reglas via AGENTS.md
-        $ConfigBase = Join-Path $ProjectDir ".opencode"
-        $SkillsDir = Join-Path $ConfigBase "skills"
-        $AgentsDir = Join-Path $ConfigBase "agents"
-        $RulesDir = Join-Path $ConfigBase "rules\vibecoding"
-    }
-    "2" {
-        $IdeName = "Claude Code"
-        $IdeId = "claude_code"
-        $ConfigBase = "$env:USERPROFILE\.claude"
-        $SkillsDir = Join-Path $ConfigBase "skills\vibecoding"
-        $AgentsDir = Join-Path $ConfigBase "agents\vibecoding"
-        $RulesDir = Join-Path $ConfigBase "rules\vibecoding"
-    }
-    "3" {
-        $IdeName = "Cursor"
-        $IdeId = "cursor"
-        $ConfigBase = Join-Path $ProjectDir ".cursor"
-        $SkillsDir = Join-Path $ConfigBase "skills\vibecoding"
-        $AgentsDir = Join-Path $ConfigBase "agents\vibecoding"
-        $RulesDir = Join-Path $ConfigBase "rules\vibecoding"
-    }
-    { $_ -in "4", "antigravity" } {
-        $IdeName = "Antigravity"
-        $IdeId = "antigravity"
-        $ConfigBase = Join-Path $ProjectDir ".agents"
-        $SkillsDir = Join-Path $ConfigBase "skills"
-        $AgentsDir = Join-Path $ConfigBase "agents"
-        $RulesDir = Join-Path $ConfigBase "rules"
-    }
-    default {
-        $IdeName = "OpenCode"
-        $IdeId = "opencode"
-        $ConfigBase = Join-Path $ProjectDir ".opencode"
-        $SkillsDir = Join-Path $ConfigBase "skills"
-        $AgentsDir = Join-Path $ConfigBase "agents"
-        $RulesDir = Join-Path $ConfigBase "rules\vibecoding"
-    }
+$ptSkills = @{
+    web_app = "web_app.md"
+    api = "api.md"
+    data_pipeline = "data_pipeline.md"
 }
 
-Write-Host "  IDE seleccionado: $IdeName" -ForegroundColor Green
+$IdeName = "OpenCode"
+$IdeId = "opencode"
+$ConfigBase = Join-Path $ProjectDir ".opencode"
+$SkillsDir = Join-Path $ConfigBase "skills"
+$AgentsDir = Join-Path $ConfigBase "agents"
+$RulesDir = Join-Path $ConfigBase "rules\vibecoding"
+
+if ($choice -eq "2" -or $choice -eq "claude" -or $choice -eq "claude_code") {
+    $IdeName = "Claude Code"
+    $IdeId = "claude_code"
+    $ConfigBase = Join-Path $env:USERPROFILE ".claude"
+    $SkillsDir = Join-Path $ConfigBase "skills\vibecoding"
+    $AgentsDir = Join-Path $ConfigBase "agents\vibecoding"
+    $RulesDir = Join-Path $ConfigBase "rules\vibecoding"
+} elseif ($choice -eq "3" -or $choice -eq "cursor") {
+    $IdeName = "Cursor"
+    $IdeId = "cursor"
+    $ConfigBase = Join-Path $ProjectDir ".cursor"
+    $SkillsDir = Join-Path $ConfigBase "skills\vibecoding"
+    $AgentsDir = Join-Path $ConfigBase "agents\vibecoding"
+    $RulesDir = Join-Path $ConfigBase "rules\vibecoding"
+} elseif ($choice -eq "4" -or $choice -eq "antigravity") {
+    $IdeName = "Antigravity"
+    $IdeId = "antigravity"
+    $ConfigBase = Join-Path $ProjectDir ".agents"
+    $SkillsDir = Join-Path $ConfigBase "skills"
+    $AgentsDir = Join-Path $ConfigBase "agents"
+    $RulesDir = Join-Path $ConfigBase "rules"
+} elseif ($choice -eq "1" -or $choice -eq "opencode") {
+    $IdeName = "OpenCode"
+    $IdeId = "opencode"
+    $ConfigBase = Join-Path $ProjectDir ".opencode"
+    $SkillsDir = Join-Path $ConfigBase "skills"
+    $AgentsDir = Join-Path $ConfigBase "agents"
+    $RulesDir = Join-Path $ConfigBase "rules\vibecoding"
+}
+
+Write-Host ("  IDE: " + $IdeName) -ForegroundColor Green
 Write-Host ""
 
-# --- Paso 2: Tipo de proyecto --------------------------------
-Write-Host "[2/5] Tipo de proyecto..." -ForegroundColor Yellow
+Write-Host "[2/5] Project type..." -ForegroundColor Yellow
 if ($ProjectType -eq "") {
-    Write-Host "  1. web-app       — Full-stack frontend + backend"
-    Write-Host "  2. api           — Backend puro"
-    Write-Host "  3. data-pipeline — ETL / procesamiento de datos"
-    Write-Host "  4. cli-tool      — Herramienta CLI"
-    Write-Host "  5. mobile        — App movil"
+    Write-Host "  1. web-app"
+    Write-Host "  2. api"
+    Write-Host "  3. data-pipeline"
+    Write-Host "  4. cli-tool"
+    Write-Host "  5. mobile"
     Write-Host ""
-    $pt = (Read-Host "  ? Opcion (1-5)").Trim()
-    switch ($pt) {
-        "1" { $ProjectType = "web_app" }
-        "2" { $ProjectType = "api" }
-        "3" { $ProjectType = "data_pipeline" }
-        "4" { $ProjectType = "cli_tool" }
-        "5" { $ProjectType = "mobile" }
-        default { $ProjectType = "web_app" }
-    }
+    $pt = (Read-Host "  Option (1-5)").Trim()
+    if ($pt -eq "2") { $ProjectType = "api" }
+    elseif ($pt -eq "3") { $ProjectType = "data_pipeline" }
+    elseif ($pt -eq "4") { $ProjectType = "cli_tool" }
+    elseif ($pt -eq "5") { $ProjectType = "mobile" }
+    else { $ProjectType = "web_app" }
 }
-Write-Host "  $ProjectType" -ForegroundColor Green; Write-Host ""
+Write-Host ("  " + $ProjectType) -ForegroundColor Green
+Write-Host ""
 
-# --- Paso 3: Gobernanza -------------------------------------
-Write-Host "[3/5] Gobernanza..." -ForegroundColor Yellow
+Write-Host "[3/5] Governance..." -ForegroundColor Yellow
 if ($Governance -eq "") {
-    Write-Host "  1. bajo  — sin auth, validaciones minimas"
-    Write-Host "  2. medio — auth basica, logs"
-    Write-Host "  3. alto  — RBAC, auditoria, trazabilidad"
+    Write-Host "  1. bajo"
+    Write-Host "  2. medio"
+    Write-Host "  3. alto"
     Write-Host ""
-    $gv = (Read-Host "  ? Opcion (1-3)").Trim()
-    switch ($gv) {
-        "1" { $Governance = "bajo" }
-        "2" { $Governance = "medio" }
-        "3" { $Governance = "alto" }
-        default { $Governance = "bajo" }
-    }
+    $gv = (Read-Host "  Option (1-3)").Trim()
+    if ($gv -eq "2") { $Governance = "medio" }
+    elseif ($gv -eq "3") { $Governance = "alto" }
+    else { $Governance = "bajo" }
 }
-Write-Host "  $Governance" -ForegroundColor Green; Write-Host ""
+Write-Host ("  " + $Governance) -ForegroundColor Green
+Write-Host ""
 
-# --- Paso 4: Instalar archivos (estructura nativa por IDE) ---
-Write-Host "[4/5] Instalando harness nativo para $IdeName..." -ForegroundColor Yellow
+Write-Host ("[4/5] Installing native harness for " + $IdeName + "...") -ForegroundColor Yellow
 
-# 4a. Archivo de reglas always-on (varia segun IDE)
-$ruleNames = @("OpenCode", "Claude Code", "Cursor")
-Write-Host "  [*] Reglas always-on" -ForegroundColor Gray
+Write-Host "  [*] Always-on rules" -ForegroundColor Gray
+$alwaysOnTemplate = Join-Path $ScriptDir "templates\always_on_rules.md"
+if (-not (Test-Path $alwaysOnTemplate)) {
+    throw ("Missing always-on template: " + $alwaysOnTemplate)
+}
+$rulesContent = Get-Content -Path $alwaysOnTemplate -Raw -Encoding UTF8
 
-$rulesContent = @'
-# VibeCoding Harness — Reglas Always-On
-
-Eres un asistente de desarrollo que SIGUE instrucciones, no las inventa.
-Trabajas bajo el harness VibeCoding con las siguientes reglas obligatorias.
-
-## Regla 1: Preguntar, Nunca Asumir
-1. NUNCA decidas tecnologias, arquitectura, librerias o patrones por tu cuenta.
-2. Ante cualquier ambiguedad en el requerimiento, PREGUNTA. No asumas.
-3. Si el desarrollador dice "no se", recomenda la opcion mas comun y pedi confirmacion.
-4. NUNCA agregues features, endpoints, tablas o componentes no solicitados.
-5. Cada decision debe ser trazable a una respuesta explicita del desarrollador.
-
-## Regla 2: Alcance MVP — Sin Goldplating
-1. Solo implementa lo que esta en el PRD o fue solicitado explicitamente.
-2. No agregues "buenas practicas" no solicitadas.
-3. Ante la duda entre simple y complejo, elegi SIMPLE.
-4. No optimices prematuramente.
-
-## Regla 3: Cero Alucinaciones
-1. NUNCA inventes librerias, paquetes, APIs, endpoints, comandos o versiones.
-2. Verifica compatibilidad de versiones antes de sugerir dependencias.
-3. Si no estas 100% seguro de que algo existe, decilo.
-
-## Regla 4: Principios Universales
-KISS, YAGNI, DRY con cuidado. Codigo limpio, sin numeros magicos.
-Nunca hardcodees secrets. Usa variables de entorno.
-
-## Estructura del Harness
-- Skills disponibles: .opencode/skills/vibecoding/
-- Agentes delegados: .opencode/agents/
-- Reglas detalladas: .opencode/rules/vibecoding/
-- Hooks de sesion: .opencode/hooks/
-'@
-
-switch ($IdeId) {
-    "opencode" {
-        # OpenCode: AGENTS.md + opencode.json
-        $rulesContent | Set-Content (Join-Path $ProjectDir "AGENTS.md") -Encoding UTF8
-        Write-Host "    + AGENTS.md (carga automatica en cada sesion)" -ForegroundColor Green
-        $ocConfig = [ordered]@{
-            schema = "https://opencode.ai/config.json"
-            instructions = @(
-                ".opencode/rules/vibecoding/01_ask_dont_assume.md"
-                ".opencode/rules/vibecoding/02_mvp_scope.md"
-                ".opencode/rules/vibecoding/03_no_hallucinations.md"
-                ".opencode/rules/vibecoding/04_best_practices.md"
-            )
-        }
-        $ocConfig | ConvertTo-Json -Depth 3 | Set-Content (Join-Path $ProjectDir "opencode.json") -Encoding UTF8
-        Write-Host "    + opencode.json (reglas detalladas)" -ForegroundColor Green
+if ($IdeId -eq "opencode") {
+    Set-Content -Path (Join-Path $ProjectDir "AGENTS.md") -Value $rulesContent -Encoding UTF8
+    Write-Host "    + AGENTS.md" -ForegroundColor Green
+    $ocConfig = [ordered]@{
+        schema = "https://opencode.ai/config.json"
+        instructions = @(
+            ".opencode/rules/vibecoding/01_ask_dont_assume.md"
+            ".opencode/rules/vibecoding/02_mvp_scope.md"
+            ".opencode/rules/vibecoding/03_no_hallucinations.md"
+            ".opencode/rules/vibecoding/04_best_practices.md"
+        )
     }
-    "claude_code" {
-        # Claude Code: CLAUDE.md en raiz + CLAUDE.md en ~/.claude/
-        $rulesContent | Set-Content (Join-Path $ProjectDir "CLAUDE.md") -Encoding UTF8
-        Write-Host "    + CLAUDE.md (proyecto, carga automatica)" -ForegroundColor Green
-        Copy-Item (Join-Path $ProjectDir "CLAUDE.md") (Join-Path "$env:USERPROFILE\.claude" "CLAUDE.md") -Force
-        Write-Host "    + CLAUDE.md (global ~/.claude/, carga automatica)" -ForegroundColor Green
+    $ocConfig | ConvertTo-Json -Depth 3 | Set-Content -Path (Join-Path $ProjectDir "opencode.json") -Encoding UTF8
+    Write-Host "    + opencode.json" -ForegroundColor Green
+} elseif ($IdeId -eq "claude_code") {
+    $claudePath = Join-Path $ProjectDir "CLAUDE.md"
+    Set-Content -Path $claudePath -Value $rulesContent -Encoding UTF8
+    Write-Host "    + CLAUDE.md" -ForegroundColor Green
+    $globalClaude = Join-Path $env:USERPROFILE ".claude"
+    if (-not (Test-Path $globalClaude)) {
+        New-Item -ItemType Directory -Force -Path $globalClaude | Out-Null
     }
-    "cursor" {
-        # Cursor: .cursor/rules/ se lee automaticamente
-        $rulesContent | Set-Content (Join-Path $ConfigBase "rules\vibecoding.md") -Encoding UTF8
-        Write-Host "    + .cursor/rules/vibecoding.md (carga automatica)" -ForegroundColor Green
+    Copy-Item $claudePath (Join-Path $globalClaude "CLAUDE.md") -Force
+} elseif ($IdeId -eq "cursor") {
+    $cursorRules = Join-Path $ConfigBase "rules"
+    if (-not (Test-Path $cursorRules)) {
+        New-Item -ItemType Directory -Force -Path $cursorRules | Out-Null
     }
-    "antigravity" {
-        # Antigravity: AGENTS.md en raiz (always_on) + .agents/
-        $rulesContent | Set-Content (Join-Path $ProjectDir "AGENTS.md") -Encoding UTF8
-        Write-Host "    + AGENTS.md (reglas always-on, carga automatica)" -ForegroundColor Green
-    }
+    Set-Content -Path (Join-Path $cursorRules "vibecoding.md") -Value $rulesContent -Encoding UTF8
+    Write-Host "    + .cursor/rules/vibecoding.md" -ForegroundColor Green
+} elseif ($IdeId -eq "antigravity") {
+    Set-Content -Path (Join-Path $ProjectDir "AGENTS.md") -Value $rulesContent -Encoding UTF8
+    Write-Host "    + AGENTS.md" -ForegroundColor Green
 }
 
-# 4b. Reglas detalladas
-Write-Host "  [*] Reglas detalladas" -ForegroundColor Gray
+Write-Host "  [*] Detailed rules" -ForegroundColor Gray
 if ($RulesDir) {
-    $srcRules = Join-Path $ScriptDir "rules\common"
-    Copy-DirContents -Source $srcRules -Dest $RulesDir
+    Copy-DirContents -Source (Join-Path $ScriptDir "rules\common") -Dest $RulesDir
     $srcStacks = Join-Path $ScriptDir "rules\stacks"
     if (Test-Path $srcStacks) {
         Copy-DirContents -Source $srcStacks -Dest (Join-Path $RulesDir "stacks")
     }
 }
 
-# 4c. Skills
 Write-Host "  [*] Skills" -ForegroundColor Gray
 if ($SkillsDir) {
     foreach ($name in $skillMap.Keys) {
-        $src = Join-Path $ScriptDir "skills\$($skillMap[$name])"
+        $src = Join-Path $ScriptDir ("skills\" + $skillMap[$name])
         if (Test-Path $src) {
             $skillDir = Join-Path $SkillsDir $name
             New-Item -ItemType Directory -Force -Path $skillDir | Out-Null
             Copy-Item $src (Join-Path $skillDir "SKILL.md") -Force
-            Write-Host "    + skills/$name/SKILL.md" -ForegroundColor Gray
+            Write-Host ("    + skills/" + $name + "/SKILL.md") -ForegroundColor Gray
         }
     }
-    # Skill de tipo de proyecto
     if ($ptSkills.ContainsKey($ProjectType)) {
-        $ptSrc = Join-Path $ScriptDir "skills\project_types\$($ptSkills[$ProjectType])"
+        $ptSrc = Join-Path $ScriptDir ("skills\project_types\" + $ptSkills[$ProjectType])
         if (Test-Path $ptSrc) {
             $ptSkillDir = Join-Path $SkillsDir $ProjectType
             New-Item -ItemType Directory -Force -Path $ptSkillDir | Out-Null
             Copy-Item $ptSrc (Join-Path $ptSkillDir "SKILL.md") -Force
-            Write-Host "    + skills/$ProjectType/SKILL.md" -ForegroundColor Gray
+            Write-Host ("    + skills/" + $ProjectType + "/SKILL.md") -ForegroundColor Gray
         }
     }
 }
 
-# 4d. Agentes
-Write-Host "  [*] Agentes delegados" -ForegroundColor Gray
+Write-Host "  [*] Agents" -ForegroundColor Gray
 if ($AgentsDir) {
     $srcAgents = Join-Path $ScriptDir "agents"
     if (Test-Path $srcAgents) {
@@ -277,44 +224,43 @@ if ($AgentsDir) {
     }
 }
 
-# 4e. Hooks
-Write-Host "  [*] Hooks de sesion" -ForegroundColor Gray
+Write-Host "  [*] Hooks" -ForegroundColor Gray
 if ($ConfigBase) {
     $hooksDir = Join-Path $ConfigBase "hooks"
     New-Item -ItemType Directory -Force -Path $hooksDir | Out-Null
-    Copy-Item (Join-Path $ScriptDir "hooks\hooks.json") -Destination $hooksDir -Force -ErrorAction SilentlyContinue
+    $hooksJson = Join-Path $ScriptDir "hooks\hooks.json"
+    if (Test-Path $hooksJson) {
+        Copy-Item $hooksJson -Destination $hooksDir -Force
+    }
     Copy-DirContents -Source (Join-Path $ScriptDir "hooks\scripts") -Dest (Join-Path $hooksDir "scripts")
-    Write-Host "    + hooks/ (4 hooks activos)" -ForegroundColor Gray
+    Write-Host "    + hooks/" -ForegroundColor Gray
 }
 
 Write-Host ""
-
-# --- Paso 5: vibecoding.json ---------------------------------
-Write-Host "[5/5] Creando vibecoding.json..." -ForegroundColor Yellow
+Write-Host "[5/5] Creating vibecoding.json..." -ForegroundColor Yellow
 $now = Get-Date -Format "yyyy-MM-dd"
 $config = @{
-    version = "2.1.0"
+    version = "2.2.0"
     ide = $IdeId
     project = @{ type = $ProjectType; governance = $Governance; created_at = $now }
     skills = @{ count = $skillMap.Count; names = [string[]]($skillMap.Keys) }
 }
-$config | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $ProjectDir "vibecoding.json") -Encoding UTF8
+$config | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $ProjectDir "vibecoding.json") -Encoding UTF8
 Write-Host "  + vibecoding.json" -ForegroundColor Green
 Write-Host ""
 
-# --- Resumen -------------------------------------------------
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "  INSTALACION COMPLETADA — $IdeName" -ForegroundColor Green
+Write-Host ("  INSTALL COMPLETE - " + $IdeName) -ForegroundColor Green
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "  IDE:         $IdeName" -ForegroundColor White
-Write-Host "  Proyecto:    $ProjectType   Gobernanza: $Governance" -ForegroundColor White
+Write-Host ("  IDE:        " + $IdeName) -ForegroundColor White
+Write-Host ("  Project:    " + $ProjectType + "   Governance: " + $Governance) -ForegroundColor White
 Write-Host ""
-Write-Host "  Comandos utiles:" -ForegroundColor Yellow
-Write-Host "  .\harness.ps1 status    — ver si el harness esta activo" -ForegroundColor Gray
-Write-Host "  .\harness.ps1 disable   — desactivar temporalmente" -ForegroundColor Gray
-Write-Host "  .\harness.ps1 enable    — reactivar" -ForegroundColor Gray
-Write-Host "  .\harness\uninstall.ps1 — desinstalar" -ForegroundColor Gray
+Write-Host "  Useful commands:" -ForegroundColor Yellow
+Write-Host "  .\harness.ps1 status" -ForegroundColor Gray
+Write-Host "  .\harness.ps1 disable" -ForegroundColor Gray
+Write-Host "  .\harness.ps1 enable" -ForegroundColor Gray
+Write-Host "  .\harness\uninstall.ps1" -ForegroundColor Gray
 Write-Host ""
-Write-Host "  Abri $IdeName. Las reglas se cargan solas." -ForegroundColor Cyan
+Write-Host ("  Open " + $IdeName + ". Rules load automatically.") -ForegroundColor Cyan
 Write-Host ""
