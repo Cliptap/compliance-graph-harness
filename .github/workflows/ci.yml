@@ -94,7 +94,12 @@ jobs:
             test -f "$tmp/vibecoding.json"
             test -f "$tmp/AGENTS.md"
             case "$ide" in
-              opencode) test -d "$tmp/.opencode/skills" && test -f "$tmp/opencode.json" ;;
-              antigravity) test -d "$tmp/.agents/skills" ;;
+              opencode)
+                test -d "$tmp/.opencode/skills/vibecoding"
+                test -f "$tmp/opencode.json"
+                ;;
+              antigravity)
+                test -d "$tmp/.agents/skills"
+                ;;
             esac
           done

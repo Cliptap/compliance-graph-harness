@@ -211,6 +211,18 @@ case "$HARNESS" in
     opencode)
         cp "$ALWAYS_ON_TEMPLATE" "$PROJECT_DIR/AGENTS.md"
         echo -e "    + ${GRAY}AGENTS.md${NC}"
+        cat > "$PROJECT_DIR/opencode.json" <<'EOF'
+{
+  "schema": "https://opencode.ai/config.json",
+  "instructions": [
+    ".opencode/rules/vibecoding/01_ask_dont_assume.md",
+    ".opencode/rules/vibecoding/02_mvp_scope.md",
+    ".opencode/rules/vibecoding/03_no_hallucinations.md",
+    ".opencode/rules/vibecoding/04_best_practices.md"
+  ]
+}
+EOF
+        echo -e "    + ${GRAY}opencode.json${NC}"
         ;;
     claude_code)
         cp "$ALWAYS_ON_TEMPLATE" "$PROJECT_DIR/CLAUDE.md"
