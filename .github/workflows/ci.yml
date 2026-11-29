@@ -74,8 +74,27 @@ jobs:
         run: |
           tmp="$(mktemp -d)"
           cp -R harness "$tmp/harness"
+          chmod +x "$tmp/harness/install.sh"
           cd "$tmp"
-          HARNESS_IDE=cursor PROJECT_TYPE=web_app GOVERNANCE=alto ./harness/install.sh
+          HARNESS_IDE=cursor PROJECT_TYPE=web_app GOVERNANCE=alto bash ./harness/install.sh
           test -f "$tmp/.cursor/rules/vibecoding.md"
           test -d "$tmp/.cursor/skills/vibecoding"
           test -f "$tmp/vibecoding.json"
+
+      - name: Multi-IDE install matrix (OpenCode + Antigravity)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          for ide in opencode antigravity; do
+            tmp="$(mktemp -d)"
+            cp -R harness "$tmp/harness"
+            chmod +x "$tmp/harness/install.sh"
+            cd "$tmp"
+            HARNESS_IDE="$ide" PROJECT_TYPE=api GOVERNANCE=medio bash ./harness/install.sh
+            test -f "$tmp/vibecoding.json"
+            test -f "$tmp/AGENTS.md"
+            case "$ide" in
+              opencode) test -d "$tmp/.opencode/skills" && test -f "$tmp/opencode.json" ;;
+              antigravity) test -d "$tmp/.agents/skills" ;;
+            esac
+          done
